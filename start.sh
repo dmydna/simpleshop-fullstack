@@ -136,7 +136,7 @@ print_state_msg(){
 
 
 start(){
-	if [[ "$DEV_MODE" == "1" ]]; then
+	if [[ "$DEV_MODE" == "true" ]]; then
 		echo -e "${YELLOW}🚧 Iniciando en modo DESARROLLO...${NC}"
 		docker compose -f "$FILE_DEV" up --build -d
 	else
@@ -185,12 +185,14 @@ case "$1" in
         ;;
     --db)
         echo -e "${BLUE}📂 Accediendo a la base de datos  ${DB_NAMEs}...${NC}"
-        docker exec -it -e MYSQL_PWD="$DB_PASSWORD" "$DB_CONTAINER" mysql -u root -p"$DB_PASSWORD" "$DB_NAME"
+        # docker exec -it -e MYSQL_PWD="$DB_PASSWORD" "$DB_CONTAINER" mysql -u root "$DB_NAME"
+        docker compose exec -e MYSQL_PWD="$DB_PASSWORD" db mysql -u root "$DB_NAME"
         exit 0
         ;;
     --shell-frontend)
        echo -e "${BLUE}📂 Accediendo al shell del contenedor...${NC}"
-       docker exec -it ${FRONT_CONTAINER} /bin/sh
+       #docker exec -it ${FRONT_CONTAINER} /bin/sh
+       docker compose exec frontend sh
        exit 0
        ;;
     --info)
@@ -199,14 +201,15 @@ case "$1" in
        ;;
     --shell-backend)
        echo -e "${BLUE}📂 Accediendo al shell del contenedor...${NC}"
-       docker exec -it ${BACK_CONTAINER} /bin/sh
+       #docker exec -it ${BACKEND_CONTAINER} /bin/sh
+       docker compose exec backend sh
        exit 0
        ;;
     --hot-reload-backend)
         echo -e "${BLUE}📂 Refrescando backend...${NC}"
-        docker exec -it ${BACK_CONTAINER} /bin/sh -c "mvn clean install -DskipTests" 
+        docker compose exec backend mvn compile
         exit 0
-        ;;
+        ;;        
     --hot-reload-frontend)
         echo -e "${BLUE}🔄 Reconstruyendo imagen frontend...${NC}"
         docker compose build frontend
@@ -216,7 +219,8 @@ case "$1" in
     --clean-db)
         confirm_action "${MSG_KILL_DB} ¿Desea continuar?" "$YELLOW"
         echo -e "${RED}⚠️  Limpiando base de datos $DB_NAME...${NC}"
-        docker exec -it -e MYSQL_PWD="$DB_PASSWORD" "$DB_CONTAINER" mysql -u root -e "DROP DATABASE IF EXISTS $DB_NAME; CREATE DATABASE $DB_NAME;"
+        # docker exec -it -e MYSQL_PWD="$DB_PASSWORD" "$DB_CONTAINER" mysql -u root -e "DROP DATABASE IF EXISTS $DB_NAME; CREATE DATABASE $DB_NAME;"
+        docker compose exec -e MYSQL_PWD="$DB_PASSWORD" db mysql -u root -e "DROP DATABASE IF EXISTS $DB_NAME; CREATE DATABASE $DB_NAME;"
         echo -e "${GREEN}✅ Base de datos reseteada.${NC}"
         exit 0
         ;;
